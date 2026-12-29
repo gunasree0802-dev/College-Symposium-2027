@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>College Symposium Registration</title>
+<style>
+:root{color-scheme:light;--bg:#f3f1fa;--card:#fff;--ink:#1d1838;--line:#b9b2d6;--accent:#5531b8;--on:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#13101f;--card:#1e1930;--ink:#ece9fa;--line:#4d4570;--accent:#b7a0ff;--on:#13101f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--accent);color:var(--on);padding:28px 16px;text-align:center}
+h1{margin:0;font:700 1.8rem Georgia,serif}
+nav{display:flex;justify-content:center;gap:8px;padding:12px;flex-wrap:wrap}
+main{max-width:720px;margin:auto;padding:0 12px 32px}
+button,input,select{font:inherit;border-radius:6px;border:1px solid var(--line);padding:9px 14px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+button.primary,nav button[aria-current=page]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent)}
+.events{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+article,form{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px;text-align:left}
+#search{width:100%;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header><h1>College Symposium 2027</h1><p>Choose an event and register online</p></header>
+<nav>
+<button data-page="home" aria-current="page">Events</button>
+<button data-page="register">Register</button>
+<button data-page="list">Participants</button>
+</nav>
+<main>
+<section id="home"><div class="events" id="cards"></div></section>
+
+<section id="register" hidden>
+<form id="form">
+<label>Name<input name="name" required></label>
+<label>Email<input type="email" name="email" required></label>
+<label>College<input name="college" required></label>
+<label>Event<select name="event" id="event" required></select></label>
+<p>Entry fee: <strong id="fee">₹0</strong></p>
+<button type="button" class="primary" id="save">Register</button>
+<p id="msg" role="status"></p>
+</form>
+</section>
+
+<section id="list" hidden>
+<input id="search" placeholder="Search by name or event" aria-label="Search participants">
+<div class="scroll"><table>
+<thead><tr><th>Name</th><th>College</th><th>Event</th><th>Action</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<p id="total"></p>
+</section>
+</main>
+
+<script>
+const events=[
+  {name:'Paper Presentation',fee:150,info:'Present your research idea.'},
+  {name:'Coding Contest',fee:100,info:'Solve problems in C, Java or Python.'},
+  {name:'Web Design',fee:100,info:'Build a web page in one hour.'},
+  {name:'Technical Quiz',fee:50,info:'Test your computer science basics.'}
+];
+let people=[];
+const $=id=>document.getElementById(id);
+const form=$('form'),select=$('event');
+
+function show(page){
+  ['home','register','list'].forEach(id=>$(id).hidden=id!==page);
+  document.querySelectorAll('nav button').forEach(b=>
+    b.toggleAttribute('aria-current',false));
+  document.querySelector(`[data-page="${page}"]`).setAttribute('aria-current','page');
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.page));
+
+function updateFee(){
+  const ev=events.find(e=>e.name===select.value);
+  $('fee').textContent='₹'+(ev?ev.fee:0);
+}
+
+select.add(new Option('Select an event',''));
+events.forEach(e=>{
+  select.add(new Option(e.name,e.name));
+  const card=document.createElement('article');
+  card.innerHTML=`<h2>${e.name}</h2><p>${e.info}</p><p>Fee: ₹${e.fee}</p>`;
+  const btn=document.createElement('button');
+  btn.className='primary';
+  btn.textContent='Register for this';
+  btn.onclick=()=>{select.value=e.name;updateFee();show('register');};
+  card.append(btn);
+  $('cards').append(card);
+});
+select.onchange=updateFee;
+
+function render(){
+  const q=$('search').value.toLowerCase();
+  $('rows').textContent='';
+  people.filter(p=>(p.name+p.event).toLowerCase().includes(q)).forEach(p=>{
+    const tr=document.createElement('tr');
+    [p.name,p.college,p.event].forEach(v=>tr.insertCell().textContent=v);
+    const del=document.createElement('button');
+    del.textContent='Delete';
+    del.onclick=()=>{people=people.filter(x=>x!==p);render();};
+    tr.insertCell().append(del);
+    $('rows').append(tr);
+  });
+  $('total').textContent='Total registrations: '+people.length;
+}
+$('search').oninput=render;
+
+function register(){
+  if(!form.reportValidity())return;
+  const p=Object.fromEntries(new FormData(form));
+  if(people.some(x=>x.email===p.email&&x.event===p.event)){
+    $('msg').textContent='This email is already registered for this event.';
+    return;
+  }
+  people.push(p);
+  render();
+  form.reset();
+  updateFee();
+  $('msg').textContent=`${p.name} registered for ${p.event}.`;
+}
+$('save').onclick=register;
+form.onsubmit=e=>{e.preventDefault();register();};
+render();
+</script>
+</body>
+</html>
